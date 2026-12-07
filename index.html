@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticked</title>
+<meta name="description" content="A trip checklist: write what to take, cross it out as you pack, then check the house before you lock the door.">
+<meta name="theme-color" content="#ffc93c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, friendly, quick to use the night before a trip
+   IDEA a handwritten note on a luggage tag: you write things down, then strike them out
+   PICTURE the list itself on ruled paper, with a big "packed" count and a filling bar
+   COLOUR sunny tag yellow band, ink navy, marker red for the strike-through, sky blue for weather
+   TYPE Caveat for handwritten items + DM Sans for controls
+   LAYOUT title and trip tabs in yellow band; paper with trip, weather, list, door check; one column */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#12131c);--ink:light-dark(#1b1d33,#eef0ff);--mut:light-dark(#5b5f7a,#a3a7c4);--sun:light-dark(#ffc93c,#3a2f10);--sunInk:light-dark(#1b1d33,#ffd96a);--paper:light-dark(#fffdf6,#1c1e2b);--rule:light-dark(#dbe4f3,#2c3044);--red:light-dark(#e2372b,#ff6b5e);--edge:light-dark(#e6e2d3,#30344a);--sky:light-dark(#e3f1ff,#17263a);--skyInk:light-dark(#0d4a86,#9fd0ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--sun);color:var(--sunInk);padding:22px max(5vw,16px) 0}
+.wrap{max-width:760px;margin:0 auto}
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.sync{font-size:13px;opacity:.8}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-top:18px}
+.tab{flex:none;border:0;border-radius:12px 12px 0 0;padding:10px 16px;min-height:44px;font:500 15px "DM Sans",sans-serif;background:color-mix(in srgb,var(--paper) 45%,transparent);color:inherit;cursor:pointer}
+.tab[aria-selected=true]{background:var(--paper);color:var(--ink);font-weight:700}
+.tab.add{background:transparent;border:2px dashed currentColor;border-bottom:0}
+main{padding:0 max(5vw,16px) 48px}
+.paper{background:var(--paper);border:1px solid var(--edge);border-top:0;border-radius:0 0 16px 16px;padding:20px clamp(16px,4vw,32px) 28px}
+.trip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;align-items:center}
+.trip #tname{font:700 22px "DM Sans",sans-serif;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--ink);padding:4px 0;width:100%;grid-column:1/-1}
+.trip #tname:focus{outline:0;border-bottom-color:var(--sun)}
+.field{font:500 16px "DM Sans",sans-serif;border:1.5px solid var(--edge);border-radius:10px;padding:9px 10px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.count{display:flex;align-items:baseline;gap:10px;margin-top:16px;flex-wrap:wrap}
+.big{font:700 clamp(40px,9vw,56px)/1 "Caveat",cursive;color:var(--red)}
+.bar{height:10px;border-radius:6px;background:var(--rule);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--red);width:0;transition:width .35s}
+.done-msg{font:700 26px "Caveat",cursive;color:var(--red);margin:6px 0 0}
+.done-msg:empty{display:none}
+.wx{background:var(--sky);color:var(--skyInk);border-radius:14px;padding:12px 14px;margin-top:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start}
+.wx svg{width:40px;height:40px;grid-row:span 3}
+.wx b{font-size:15px}
+.wx p{margin:0;font-size:15px;color:var(--ink)}
+.wx small{display:block;font-size:13px;opacity:.85;margin-top:6px}
+.wx .sugg{grid-column:2}
+.wx .chip{border-color:var(--skyInk);color:var(--skyInk)}
+form.addf{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-top:18px}
+.addf .sel{display:grid;grid-template-columns:1fr 1fr;gap:8px;grid-column:1/-1}
+input,select,button{font-size:16px}
+.addf input,.addf select{border:1.5px solid var(--edge);border-radius:12px;padding:11px 12px;background:var(--bg);color:var(--ink);min-height:46px}
+.btn{border:0;border-radius:12px;padding:10px 18px;min-height:46px;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer}
+.mic{width:46px;padding:0;display:grid;place-items:center;background:var(--bg);color:var(--ink);border:1.5px solid var(--edge)}
+.mic svg{width:22px;height:22px}
+.mic.on{background:var(--red);border-color:var(--red);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--red) 25%,transparent)}}
+.heard{font-size:14px;color:var(--mut);margin:6px 2px 0}
+.heard:empty{display:none}
+.ghost{border:1.5px solid var(--edge);background:transparent;color:var(--ink);border-radius:12px;padding:8px 14px;min-height:44px;cursor:pointer;font-weight:500}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sugg:empty{display:none}
+.chip{border:1px dashed var(--mut);background:transparent;color:var(--mut);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer;font-size:14px}
+.chip:hover{color:var(--ink);border-color:var(--ink)}
+.viewbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:22px}
+.vl{font-size:14px;color:var(--mut)}
+.seg{display:inline-flex;border:1.5px solid var(--edge);border-radius:12px;overflow:hidden;margin-left:auto}
+.seg button{border:0;background:transparent;color:var(--ink);padding:8px 14px;min-height:40px;cursor:pointer;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+h2{font:700 15px "DM Sans",sans-serif;color:var(--mut);margin:20px 0 2px}
+h3{font-size:clamp(24px,4vw,30px);line-height:1.1;margin:0}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:44px minmax(0,1fr) auto 44px;align-items:center;border-bottom:1.5px solid var(--rule);min-height:52px}
+.leave li{grid-template-columns:44px minmax(0,1fr) 44px}
+.tick{width:44px;height:44px;border:0;background:transparent;cursor:pointer;display:grid;place-items:center;padding:0}
+.tick span{width:24px;height:24px;border:2px solid var(--ink);border-radius:6px;display:grid;place-items:center}
+li.d .tick span{background:var(--red);border-color:var(--red)}
+li.d .tick span::after{content:"";width:6px;height:12px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.txt{font:500 26px/1.15 "Caveat",cursive;position:relative;justify-self:start;padding:6px 4px;cursor:pointer;overflow-wrap:anywhere;border:0;background:none;color:var(--ink);text-align:left;text-decoration:line-through 3px transparent;transition:text-decoration-color .3s}
+li.d .txt{color:var(--mut);text-decoration-color:var(--red)}
+li.d .bag{font-size:14px;border:1px solid var(--edge);border-radius:999px;padding:4px 8px;background:var(--bg);color:var(--mut);max-width:118px;min-height:34px}
+.edit{font:500 24px "Caveat",cursive;border:1.5px solid var(--edge);border-radius:8px;padding:2px 8px;background:var(--bg);color:var(--ink);width:100%}
+.del{width:44px;height:44px;border:0;background:transparent;color:var(--mut);cursor:pointer;font-size:22px;opacity:.55}
+.del:hover{opacity:1;color:var(--red)}
+.empty{color:var(--mut);padding:18px 0;font:500 24px "Caveat",cursive;margin:0}
+.door{margin-top:30px;border-top:3px dashed var(--edge);padding-top:22px}
+.door .dh{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.door .dc{font:700 30px/1 "Caveat",cursive;color:var(--red)}
+.door p.sub{margin:4px 0 0;color:var(--mut);font-size:15px}
+.door form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px}
+.door form input{border:1.5px solid var(--edge);border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--ink);min-height:46px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.tools .warn{color:var(--red)}
+.tools .ret{background:var(--sun);border-color:var(--sun);color:var(--sunInk);font-weight:700}
+.note{font-size:13px;color:var(--mut);margin-top:16px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 20px #0003;max-width:calc(100% - 32px);z-index:5}
+[hidden]{display:none!important}
+.toast button{background:transparent;border:1.5px solid currentColor;color:inherit;border-radius:8px;padding:6px 12px;min-height:36px;cursor:pointer;font-weight:700}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.party{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);opacity:0;font:700 clamp(40px,10vw,72px)/1 "Caveat",cursive;color:var(--red);background:var(--paper);padding:14px 28px;border-radius:20px;box-shadow:0 10px 40px #0004;z-index:5;pointer-events:none;text-align:center;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .3s}
+.party.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.party small{display:block;font:500 16px "DM Sans",sans-serif;color:var(--mut);margin-top:6px}
+@media(max-width:600px){.trip{grid-template-columns:1fr 1fr}li{grid-template-columns:40px minmax(0,1fr) auto 36px}.leave li{grid-template-columns:40px minmax(0,1fr) 36px}.bag{max-width:96px}.del{width:36px}}
+@media(prefers-reduced-motion:reduce){.txt,.bar i,.party{transition:none}.mic.on{animation:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="head"><h1>Ticked</h1><span class="sync" id="sync">Saved on this device</span></div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+</div></header>
+<main><div class="wrap"><section class="paper">
+  <div class="trip">
+    <input id="tname" aria-label="Trip name" placeholder="Name this trip">
+    <input id="tdest" class="field" aria-label="Going to" placeholder="Going to (e.g. Kumasi)">
+    <input id="tdate" class="field" type="date" aria-label="Trip date">
+  </div>
+  <div class="wx" id="wx">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="15" cy="15" r="8" fill="#ffc93c"/><g stroke="#ffc93c" stroke-width="2.5" stroke-linecap="round"><path d="M15 2v3M15 25v3M2 15h3M25 15h3M6 6l2 2M22 6l2 2M6 24l2-2"/></g><path d="M14 33a7 7 0 0 1 1-13.9A9 9 0 0 1 32 22a5.5 5.5 0 0 1 0 11z" fill="#fff" stroke="#9cc4ea" stroke-width="1.5"/></svg>
+    <b id="wxT">Weather hint</b>
+    <p id="wxP">Add where you're going and the date, then get a hint about what the weather is usually like.</p>
+    <div><button class="ghost" id="wxBtn" type="button">Get weather hint</button> <small id="wxS"></small></div>
+    <div class="sugg" id="wxI"></div>
+  </div>
+  <div class="count"><span class="big" id="big">0/0</span><span id="cword">packed</span></div>
+  <div class="bar"><i id="bar"></i></div>
+  <p class="done-msg" id="dmsg"></p>
+  <form class="addf" id="addf">
+    <input id="newt" placeholder="Write or say what to take…" aria-label="New item" autocomplete="off">
+    <button class="btn mic" id="mic" type="button" aria-label="Add by voice" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button class="btn" type="submit">Add</button>
+    <div class="sel"><select id="newc" aria-label="Group"></select><select id="newb" aria-label="Bag"></select></div>
+  </form>
+  <p class="heard" id="heard"></p>
+  <div class="sugg" id="sugg"></div>
+  <div class="viewbar"><span id="vlabel" class="vl"></span>
+    <div class="seg" role="group" aria-label="Sort list"><button type="button" id="vg" aria-pressed="true">By group</button><button type="button" id="vb" aria-pressed="false">By bag</button></div>
+  </div>
+  <div id="list"></div>
+
+  <section class="door" aria-labelledby="doorh">
+    <div class="dh"><div><h3 id="doorh">Before you lock the door</h3><p class="sub" id="doorsub">Last check on your way out.</p></div><span class="dc" id="dc">0/0</span></div>
+    <ul class="leave" id="leave"></ul>
+    <form id="leavef"><input id="leavet" placeholder="Add a check (e.g. Feed the cat)" aria-label="New door check" autocomplete="off"><button class="btn" type="submit">Add</button></form>
+  </section>
+
+  <div class="tools">
+    <button class="ghost ret" id="ret" type="button">Make return-trip list</button>
+    <button class="ghost" id="reset" type="button">Untick all (reuse list)</button>
+    <button class="ghost" id="clr" type="button">Remove crossed-out</button>
+    <button class="ghost" id="copy" type="button">Copy list</button>
+    <button class="ghost warn" id="dellist" type="button">Delete this list</button>
+  </div>
+  <p class="note">Tap an item to cross it out. Double-tap (or long-press) to edit. Tap the mic and say items like "towel, slippers and charger". Lists are saved in this browser. The first list is an example you can change or delete.</p>
+</section></div></main>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="party" id="party" aria-live="polite"></div>
+<div class="toast" id="toast" hidden><span id="tmsg"></span><button id="undo" type="button">Undo</button></div>
+<script>
+{
+const CATS=["Documents","Clothes","Toiletries","Electronics","Medicine","Other"];
+const BAGS=["No bag yet","Backpack","Suitcase","Handbag","Carry-on","Wearing it"];
+const SUGG=["Passport / ID","Phone charger","Wallet","Keys","Toothbrush","Medication","Power bank","Earphones","Sunglasses","Umbrella","Water bottle","Snacks","Tickets","Glasses","Towel","Slippers"];
+const DOOR=["Lights switched off","Gas cylinder closed","Windows locked","Iron and sockets unplugged","Taps closed","Fridge door shut","Door locked, keys in hand"];
+const AWAY=["Check under the bed","Charger pulled from the wall","Bathroom things packed","Clothes from the line","Said thank you and goodbye"];
+const GUESS=[[/passport|ghana card|\bid\b|ticket|wallet|cash|money|momo|key|certificate|letter/i,0],[/shirt|trouser|dress|skirt|shoe|slipper|sock|underwear|sleepwear|jacket|sweater|cloth|cap|hat|towel/i,1],[/tooth|paste|soap|sponge|deodorant|cream|lotion|comb|brush|perfume|pad|tissue|lip balm|sunscreen/i,2],[/charger|phone|power bank|earphone|headphone|laptop|cable|speaker|torch|camera/i,3],[/tablet|medic|drug|pill|malaria|inhaler|plaster|first aid|repellent/i,4]];
+const guessCat=t=>{for(const[r,c]of GUESS)if(r.test(t))return c;return 5};
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const GH=[["Harmattan: dry, dusty and hazy, cool mornings and evenings, hot afternoons.",["Lip balm","Body lotion","Light sweater","Face mask for dust"]],["Harmattan: dry and dusty, cool mornings, hot afternoons.",["Lip balm","Body lotion","Light sweater","Water bottle"]],["Hot and mostly dry, the hottest time of year.",["Water bottle","Sunscreen","Cap or hat","Light cotton clothes"]],["Rains are starting: hot, humid, afternoon storms.",["Umbrella","Sandals","Mosquito repellent","Water bottle"]],["Main rainy season in the south: heavy showers and humid.",["Umbrella","Raincoat","Sandals","Mosquito repellent"]],["Peak rains in the south: heavy downpours, possible flooding.",["Umbrella","Raincoat","Waterproof bag for phone","Sandals"]],["Short break in the rains in the south, cloudy and cooler. Rainy in the north.",["Light jacket","Umbrella","Mosquito repellent"]],["Cooler and cloudy in the south, rainy in the north.",["Light jacket","Umbrella","Mosquito repellent"]],["Minor rainy season in the south, heavy rain in the north.",["Umbrella","Sandals","Mosquito repellent"]],["Minor rains in the south, humid and warm.",["Umbrella","Mosquito repellent","Water bottle"]],["Rains ending, getting hotter and drier.",["Water bottle","Sunscreen","Cap or hat"]],["Harmattan starts: dry, dusty, cool mornings.",["Lip balm","Body lotion","Light sweater"]]];
+const uid=()=>Math.random().toString(36).slice(2,9);
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const tomorrow=()=>{const d=new Date();d.setDate(d.getDate()+1);return ymd(d)};
+const monthOf=s=>{const m=/^\d{4}-(\d{2})/.exec(s||"");return m?+m[1]-1:new Date().getMonth()};
+const mkDoor=arr=>arr.map(t=>({id:uid(),t,d:false}));
+const newList=(o={})=>({id:uid(),name:"",dest:"",date:tomorrow(),items:[],leave:mkDoor(DOOR),wx:null,...o});
+const sample=()=>newList({name:"Weekend trip home",dest:"Kumasi",items:[
+ ["Ghana Card / ID",0,3,1],["Bus ticket",0,3,0],["Wallet & some cash",0,3,1],["2 shirts, 1 trousers",1,2,1],["Sleepwear",1,2,0],["Toothbrush & paste",2,2,1],["Deodorant",2,2,0],["Phone charger",3,1,0],["Power bank",3,1,0],["Earphones",3,1,1],["Malaria tablets",4,1,0],["Gift for Mum",5,2,0]
+ ].map(([t,c,b,d])=>({id:uid(),t,c,b,d:!!d}))});
+let S={lists:[sample()],cur:0,view:"g"};
+let saveT=null,undoT=null,lastDel=null,listening=false,lastAll=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function norm(p){
+  if(!p||!Array.isArray(p.lists))return null;
+  p.lists=p.lists.map(l=>({...newList(),...l,items:(l.items||[]).map(x=>({b:0,...x})),leave:Array.isArray(l.leave)?l.leave:mkDoor(DOOR)}));
+  p.view=p.view==="b"?"b":"g";p.cur=+p.cur||0;return p;
+}
+try{const p=norm(JSON.parse(localStorage.getItem("dfl")||"null"));if(p)S=p}catch(e){}
+const L=()=>S.lists[S.cur]||S.lists[0];
+const status=()=>{const l=L();return{id:l.id,all:l.items.length>0&&l.items.every(x=>x.d),door:l.leave.length>0&&l.leave.every(x=>x.d)}};
+$("newc").innerHTML=`<option value="-1">Group: auto</option>`+CATS.map((c,i)=>`<option value="${i}">${c}</option>`).join("");
+$("newb").innerHTML=BAGS.map((b,i)=>`<option value="${i}">${i?b:"Bag: none"}</option>`).join("");
+
+function save(){
+  try{localStorage.setItem("dfl",JSON.stringify(S));$("sync").textContent="Saved on this device"}catch(e){$("sync").textContent="Not saved: storage is off"}
+}
+const row=(x,bag)=>`<li class="${x.d?"d":""}" data-id="${x.id}"><button class="tick" type="button" aria-label="${x.d?"Uncross":"Cross out"} ${esc(x.t)}" aria-pressed="${x.d}"><span></span></button><button class="txt" type="button">${esc(x.t)}</button>${bag?`<select class="bag" aria-label="Bag for ${esc(x.t)}">${BAGS.map((b,i)=>`<option value="${i}"${i===x.b?" selected":""}>${i?b:"No bag"}</option>`).join("")}</select>`:""}<button class="del" type="button" aria-label="Delete ${esc(x.t)}">×</button></li>`;
+function render(){
+  if(!S.lists.length)S.lists.push(newList());
+  if(S.cur>=S.lists.length)S.cur=0;
+  const l=L();
+  $("tabs").innerHTML=S.lists.map((x,i)=>`<button class="tab" role="tab" data-i="${i}" aria-selected="${i===S.cur}">${esc(x.name||"Untitled trip")}</button>`).join("")+`<button class="tab add" id="newlist" type="button">+ New list</button>`;
+  if(document.activeElement!==$("tname"))$("tname").value=l.name;
+  if(document.activeElement!==$("tdest"))$("tdest").value=l.dest||"";
+  $("tdate").value=l.date||"";
+  const n=l.items.length,d=l.items.filter(x=>x.d).length;
+  $("big").textContent=d+"/"+n;
+  $("cword").textContent=n?`packed · ${n-d} left`:"nothing on the list yet";
+  $("bar").style.width=(n?d/n*100:0)+"%";
+  $("dmsg").textContent=n&&d===n?"All packed. Safe journey!":"";
+  const have=new Set(l.items.map(x=>x.t.toLowerCase()));
+  $("sugg").innerHTML=SUGG.filter(s=>!have.has(s.toLowerCase())).slice(0,8).map(s=>`<button class="chip" type="button" data-s="${esc(s)}">+ ${esc(s)}</button>`).join("");
+  renderWx(l,have);
+  $("vg").setAttribute("aria-pressed",S.view==="g");$("vb").setAttribute("aria-pressed",S.view==="b");
+  const unb=l.items.filter(x=>!x.b).length;
+  $("vlabel").textContent=S.view==="b"&&unb?`${unb} item${unb>1?"s have":" has"} no bag yet`:"";
+  if(!n)$("list").innerHTML=`<p class="empty">Start writing the things you mustn't forget…</p>`;
+  else{
+    const groups=S.view==="b"?[1,2,3,4,5,0].map(b=>[BAGS[b],l.items.filter(x=>(x.b||0)===b)]):CATS.map((c,ci)=>[c,l.items.filter(x=>x.c===ci)]);
+    $("list").innerHTML=groups.map(([name,its])=>{
+      if(!its.length)return"";const left=its.filter(x=>!x.d).length;
+      return `<h2>${esc(name)} · ${left?left+" left":"done"}</h2><ul>`+its.map(x=>row(x,true)).join("")+"</ul>";
+    }).join("");
+  }
+  const lv=l.leave,ld=lv.filter(x=>x.d).length;
+  $("dc").textContent=ld+"/"+lv.length;
+  $("doorsub").textContent=lv.length&&ld===lv.length?"All checked. You can go!":l.ret?"Before you leave where you stayed.":"Last check on your way out.";
+  $("leave").innerHTML=lv.map(x=>row(x,false)).join("");
+}
+function renderWx(l,have){
+  const w=l.wx,m=monthOf(l.date);
+  $("wxBtn").textContent=w?"Refresh hint":"Get weather hint";
+  if(!w){$("wxT").textContent="Weather hint";$("wxS").textContent="";$("wxP").textContent=l.dest?`Find out what ${l.dest} is usually like in ${MONTHS[m]}.`:"Add where you're going and the date, then get a hint about what the weather is usually like.";$("wxI").innerHTML="";return}
+  $("wxT").textContent=`${w.place} in ${MONTHS[w.m]}`;
+  $("wxP").textContent=w.text;
+  $("wxS").textContent=w.src;
+  $("wxI").innerHTML=(w.items||[]).filter(s=>!have.has(String(s).toLowerCase())).map(s=>`<button class="chip" type="button" data-s="${esc(s)}">+ ${esc(s)}</button>`).join("");
+}
+function change(){
+  render();save();
+  const s=status(),l=L();
+  if(lastAll&&lastAll.id===s.id){
+    if(s.all&&!lastAll.all)celebrate("All packed!",l.leave.some(x=>!x.d)?"Now do the door check":"Safe journey");
+    else if(s.door&&!lastAll.door&&s.all)celebrate("Ready to go!","Safe journey");
+  }
+  lastAll=s;
+}
+function toast(msg,undo){
+  $("tmsg").textContent=msg;$("undo").hidden=!undo;$("toast").hidden=false;
+  clearTimeout(undoT);undoT=setTimeout(()=>{$("toast").hidden=true;lastDel=null},5000);
+}
+function addItem(t,c,b){
+  t=t.trim().replace(/[.!?]+$/,"");if(!t)return false;
+  t=t.charAt(0).toUpperCase()+t.slice(1);
+  const l=L();if(l.items.some(x=>x.t.toLowerCase()===t.toLowerCase()))return false;
+  l.items.push({id:uid(),t,c:c>=0?c:guessCat(t),b:b||0,d:false});return true;
+}
+$("addf").addEventListener("submit",e=>{e.preventDefault();if(addItem($("newt").value,+$("newc").value,+$("newb").value))change();$("newt").value="";$("newt").focus()});
+document.addEventListener("click",e=>{const b=e.target.closest(".chip");if(b&&addItem(b.dataset.s,-1,+$("newb").value))change()});
+$("tabs").addEventListener("click",e=>{
+  if(e.target.closest("#newlist")){S.lists.push(newList());S.cur=S.lists.length-1;change();$("tname").focus();return}
+  const b=e.target.closest(".tab");if(b){S.cur=+b.dataset.i;change()}
+});
+$("tname").addEventListener("input",e=>{L().name=e.target.value;change()});
+$("tdest").addEventListener("input",e=>{L().dest=e.target.value;change()});
+$("tdate").addEventListener("change",e=>{L().date=e.target.value;change()});
+$("vg").addEventListener("click",()=>{S.view="g";change()});
+$("vb").addEventListener("click",()=>{S.view="b";change()});
+
+/* items and door checks share the same row behaviour */
+function wire(box,arr){
+  const find=el=>{const li=el.closest("li");return li&&arr().find(x=>x.id===li.dataset.id)};
+  let tapT=null,lpT=null;
+  box.addEventListener("click",e=>{
+    const it=find(e.target);if(!it)return;
+    if(e.target.closest(".del")){const a=arr(),i=a.indexOf(it);a.splice(i,1);lastDel={a,i,it};change();toast(`Removed "${it.t}"`,true);return}
+    if(e.target.closest(".tick")){it.d=!it.d;change();return}
+    if(e.target.closest(".txt")){if(e.detail>1)return;clearTimeout(tapT);tapT=setTimeout(()=>{it.d=!it.d;change()},230)}
+  });
+  box.addEventListener("change",e=>{const s=e.target.closest(".bag");if(s){const it=find(s);if(it){it.b=+s.value;change()}}});
+  const edit=li=>{
+    const it=find(li);if(!it)return;clearTimeout(tapT);
+    const t=li.querySelector(".txt");if(!t)return;
+    const inp=document.createElement("input");inp.className="edit";inp.value=it.t;inp.setAttribute("aria-label","Edit item");
+    t.replaceWith(inp);inp.focus();inp.select();
+    let gone=false;const done=ok=>{if(gone)return;gone=true;if(ok&&inp.value.trim())it.t=inp.value.trim();change()};
+    inp.addEventListener("keydown",k=>{if(k.key==="Enter")done(true);if(k.key==="Escape")done(false)});
+    inp.addEventListener("blur",()=>done(true));
+  };
+  box.addEventListener("dblclick",e=>{const t=e.target.closest(".txt");if(t)edit(t.closest("li"))});
+  box.addEventListener("touchstart",e=>{const t=e.target.closest(".txt");if(t)lpT=setTimeout(()=>edit(t.closest("li")),550)},{passive:true});
+  ["touchend","touchmove"].forEach(ev=>box.addEventListener(ev,()=>clearTimeout(lpT),{passive:true}));
+}
+wire($("list"),()=>L().items);
+wire($("leave"),()=>L().leave);
+$("leavef").addEventListener("submit",e=>{e.preventDefault();const t=$("leavet").value.trim();if(t){L().leave.push({id:uid(),t,d:false});change()}$("leavet").value=""});
+
+$("undo").addEventListener("click",()=>{
+  if(lastDel){
+    if(lastDel.list){if(S.lists.length===1&&!S.lists[0].name&&!S.lists[0].items.length)S.lists=[];S.lists.splice(lastDel.idx,0,lastDel.list);S.cur=lastDel.idx}
+    else lastDel.a.splice(lastDel.i,0,lastDel.it);
+    lastDel=null;change()}
+  $("toast").hidden=true});
+$("reset").addEventListener("click",()=>{const l=L();l.items.forEach(x=>x.d=false);l.leave.forEach(x=>x.d=false);change();toast("All items and door checks unticked",false)});
+$("clr").addEventListener("click",()=>{const l=L();const n=l.items.filter(x=>x.d).length;l.items=l.items.filter(x=>!x.d);change();toast(n?`Removed ${n} crossed-out item${n>1?"s":""}`:"Nothing crossed out yet",false)});
+$("dellist").addEventListener("click",()=>{
+  const l=L(),b=$("dellist");
+  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Tap again to delete";setTimeout(()=>{b.dataset.sure="";b.textContent="Delete this list"},3000);return}
+  b.dataset.sure="";b.textContent="Delete this list";
+  const idx=S.cur;S.lists.splice(idx,1);S.cur=Math.max(0,idx-1);lastDel={list:l,idx};change();
+  toast(`Deleted "${l.name||"Untitled trip"}"`,true);
+});
+$("ret").addEventListener("click",()=>{
+  const l=L();
+  const from=l.dest||l.name||"the trip";
+  const r=newList({name:"Back from "+from,dest:"",ret:true,items:l.items.map(x=>({...x,id:uid(),d:false})),leave:mkDoor(AWAY)});
+  S.lists.splice(S.cur+1,0,r);S.cur++;change();
+  toast(`Made "${r.name}" with ${r.items.length} items to bring back`,false);
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+$("copy").addEventListener("click",async()=>{
+  const l=L();
+  const txt=(l.name||"Packing list")+(l.dest?" to "+l.dest:"")+(l.date?" ("+l.date+")":"")+"\n"+CATS.map((c,ci)=>{const its=l.items.filter(x=>x.c===ci);return its.length?"\n"+c+"\n"+its.map(x=>(x.d?"[x] ":"[ ] ")+x.t+(x.b?" ("+BAGS[x.b]+")":"")).join("\n"):""}).join("\n")+"\n\nBefore you lock the door\n"+l.leave.map(x=>(x.d?"[x] ":"[ ] ")+x.t).join("\n");
+  try{await navigator.clipboard.writeText(txt);toast("List copied, paste it in WhatsApp or notes",false)}catch(e){toast("Couldn't copy here",false)}
+});
+
+/* weather hint: real forecast from Open-Meteo (free, no key) up to 16 days ahead, typical season after that */
+const WMO=c=>c===0?"Clear sky":c<=2?"Partly cloudy":c===3?"Cloudy":c<=48?"Foggy or hazy":c<=57?"Drizzle":c<=67?"Rain":c<=77?"Snow":c<=82?"Rain showers":c<=86?"Snow showers":"Thunderstorms";
+const nice=s=>new Date(s+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"});
+$("wxBtn").addEventListener("click",async()=>{
+  const l=L(),m=monthOf(l.date),place=(l.dest||"").trim();
+  if(!place){$("tdest").focus();$("wxP").textContent="Type where you're going first.";return}
+  const seasonal=(why,pl)=>{const[g,its]=GH[m];l.wx={place:pl||place,m,text:g,items:its,src:why+" Typical Ghana weather for this month."};change()};
+  $("wxBtn").disabled=true;$("wxS").textContent="Checking…";
+  try{
+    const g=await (await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name="+encodeURIComponent(place))).json();
+    const hit=g&&g.results&&g.results[0];
+    if(!hit){seasonal("Couldn't find that place.");return}
+    const pl=String(hit.name)+(hit.country&&hit.country!=="Ghana"?", "+hit.country:"");
+    const date=l.date||tomorrow(),days=Math.round((new Date(date+"T12:00:00")-new Date(ymd(new Date())+"T12:00:00"))/864e5);
+    if(days<0||days>15){seasonal(days<0?"That date has passed.":"Forecast opens 16 days before the trip.",pl);return}
+    const f=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${+hit.latitude}&longitude=${+hit.longitude}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&start_date=${date}&end_date=${date}`)).json();
+    const d=f.daily,hi=Math.round(d.temperature_2m_max[0]),lo=Math.round(d.temperature_2m_min[0]),rain=+d.precipitation_probability_max[0]||0,code=+d.weather_code[0];
+    const its=[];
+    if(rain>=40||code>=51)its.push("Umbrella","Raincoat","Sandals");
+    if(code>=95)its.push("Waterproof bag for phone");
+    if(hi>=31)its.push("Water bottle","Sunscreen","Cap or hat");
+    if(lo<=19)its.push("Light sweater");
+    if(code===45||code===48)its.push("Lip balm","Body lotion");
+    if(!its.length)its.push("Water bottle");
+    l.wx={place:pl,m,text:`${WMO(code)}, ${hi}° / ${lo}°C, ${rain}% chance of rain.`,items:[...new Set(its)].slice(0,5),src:"Forecast for "+nice(date)+", Open-Meteo."};
+    change();
+  }catch(e){seasonal("No internet for the forecast.")}
+  finally{$("wxBtn").disabled=false}
+});
+
+/* voice add: the browser's own speech recognition (Chrome, Edge, Safari) */
+function splitSpeech(s){return s.split(/,|\band\b|\bthen\b|\balso\b|\bplus\b|\./i).map(x=>x.replace(/^\s*(and|a|an|my|some|the)\s+/i,"").trim()).filter(x=>x.length>1)}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null;
+if(SR){
+  $("mic").hidden=false;
+  rec=new SR();rec.lang=navigator.language||"en-GB";rec.interimResults=true;rec.continuous=false;
+  rec.onstart=()=>{listening=true;$("mic").classList.add("on");$("mic").setAttribute("aria-label","Stop listening");$("heard").textContent="Listening… say items with \"and\" or a pause between them."};
+  rec.onend=()=>{listening=false;$("mic").classList.remove("on");$("mic").setAttribute("aria-label","Add by voice");if($("heard").textContent.startsWith("Listening"))$("heard").textContent=""};
+  rec.onerror=e=>{$("heard").textContent=e.error==="not-allowed"?"Microphone not allowed. You can still type.":e.error==="no-speech"?"Didn't hear anything. Tap the mic and try again.":"Voice stopped. Try again."};
+  rec.onresult=e=>{
+    let fin="",part="";
+    for(let i=e.resultIndex;i<e.results.length;i++)(e.results[i].isFinal?(fin+=e.results[i][0].transcript):(part+=e.results[i][0].transcript));
+    if(part)$("heard").textContent="Hearing: "+part;
+    if(fin){const its=splitSpeech(fin);let n=0;for(const t of its)if(addItem(t,-1,+$("newb").value))n++;if(n)change();$("heard").textContent=n?`Added ${n}: ${its.join(", ")}`:`Heard "${fin}"`}
+  };
+}
+$("mic").addEventListener("click",()=>{if(!rec)return;if(listening){rec.stop();return}try{rec.start()}catch(e){}});
+/* celebration */
+const cv=$("fx"),cx=cv.getContext("2d");let parts=[],raf=0,partyT=0;
+function celebrate(title,sub){
+  const p=$("party");p.innerHTML=`${esc(title)}<small>${esc(sub)}</small>`;p.classList.add("show");
+  clearTimeout(partyT);partyT=setTimeout(()=>p.classList.remove("show"),2200);
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const W=cv.width=innerWidth,H=cv.height=innerHeight;
+  const cols=["#e2372b","#ffc93c","#1b1d33","#3aa0ff","#ff8a3d"];
+  parts=Array.from({length:140},(_,i)=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.38,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*Math.PI,vr:(Math.random()-.5)*.4,w:6+Math.random()*6,h:8+Math.random()*8,c:cols[i%cols.length]}));
+  cancelAnimationFrame(raf);const t0=performance.now();
+  const step=t=>{cx.clearRect(0,0,W,H);
+    for(const q of parts){q.vy+=.35;q.vx*=.99;q.x+=q.vx;q.y+=q.vy;q.r+=q.vr;cx.save();cx.translate(q.x,q.y);cx.rotate(q.r);cx.fillStyle=q.c;cx.fillRect(-q.w/2,-q.h/2,q.w,q.h*Math.abs(Math.cos(q.r*2)));cx.restore()}
+    if(t-t0<3200)raf=requestAnimationFrame(step);else cx.clearRect(0,0,W,H)};
+  raf=requestAnimationFrame(step);
+}
+
+render();lastAll=status();
+if("serviceWorker" in navigator&&window.isSecureContext)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>

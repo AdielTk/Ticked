@@ -1,0 +1,16 @@
+{
+  "name": "Ticked",
+  "short_name": "Ticked",
+  "description": "Write what to take, cross it out as you pack, then check the house before you lock the door.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffc93c",
+  "theme_color": "#ffc93c",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}
+  ]
+}
