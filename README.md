@@ -11,6 +11,10 @@
 </p>
 
 <p align="center">
+  <a href="https://adieltk.github.io/Ticked/"><b>Open the app →</b></a>
+</p>
+
+<p align="center">
   <img src="screenshots/list.png" width="260" alt="Packing list with a weather forecast">
   <img src="screenshots/packed.png" width="260" alt="Confetti when everything is packed">
   <img src="screenshots/door.png" width="260" alt="Before you lock the door checklist">
@@ -34,7 +38,7 @@ Lists are saved in your browser on that device. Nothing is sent to a server.
 
 It is a single `index.html` with no build step and no dependencies.
 
-- **Online:** turn on GitHub Pages (Settings → Pages → Branch `main`, folder `/ (root)`), then open the link it gives you.
+- **Online:** open **https://adieltk.github.io/Ticked/** (served by GitHub Pages from the `main` branch).
 - **On your computer:** open `index.html` in a browser. To install it or use it offline, serve it over HTTPS (GitHub Pages does this) or from `localhost`, for example with `python -m http.server 8000`.
 
 ## Built with
