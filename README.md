@@ -21,7 +21,7 @@
 - **Cross things out.** Tap an item and a red marker line goes through it. A big counter shows how many items are packed and how many are left.
 - **Voice add.** Tap the mic and say "towel, slippers and charger". Each one is added as its own item and sorted into a group.
 - **Real weather forecast.** Enter where you're going and the date to see the forecast (rain chance and temperature) with suggested items like an umbrella or sunscreen. Trips more than 16 days away get typical Ghana weather for that month.
-- **Bag view.** Choose which bag each item goes in (backpack, suitcase, handbag, carry-on, wearing it), then view the list by group or by bag.
+- **Bag view.** Choose which bag each item goes in (backpack, suitcase, handbag, carry-on, or whether you'd be  wearing it), then view the list by group or by bag.
 - **Before you lock the door.** A second checklist for the way out: lights, gas cylinder, windows, iron, taps, fridge, door.
 - **Return-trip list.** One tap copies your list for the journey back, with checks for the place you stayed (under the bed, charger in the wall, clothes on the line).
 - **Little celebration.** Confetti when everything is packed, and again when the door check is done.
